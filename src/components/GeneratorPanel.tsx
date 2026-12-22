@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { Cpu, Loader2, RotateCcw, Sparkles } from 'lucide-react';
 import {
   GenerationAlgorithm,
   GeneratorConfig,
@@ -11,11 +11,24 @@ interface GeneratorPanelProps {
   config: GeneratorConfig;
   swing: number;
   fx: SoundFxConfig;
+  aiEnabled: boolean;
+  isAiGenerating: boolean;
+  aiPrompt: string;
+  aiLastNote: string | null;
   onConfigChange: (next: GeneratorConfig) => void;
   onSwingChange: (swing: number) => void;
   onFxChange: (next: SoundFxConfig) => void;
   onApplyAndRandomize: (next: GeneratorConfig) => void;
+  onAiPromptChange: (value: string) => void;
+  onAiGenerate: (promptOverride?: string) => void;
 }
+
+const AI_QUICK_PROMPTS = [
+  { label: 'Hypnotic Acid', prompt: 'Hypnotic Detroit acid techno pulse with tight ghost hats and crisp snare pocket' },
+  { label: 'Ghost Breakbeat', prompt: 'Funky syncopated UK breakbeat with busy ghost snares and off-beat kick bounce' },
+  { label: 'Afro Polymeter', prompt: 'Interlocking Afro-Latin polymetric percussion with clave accent and rolling shakers' },
+  { label: 'Midnight Lo-Fi', prompt: 'Swung dusty boom-bap pocket with lazy ghost hits and minimal open hat shimmer' },
+];
 
 const ALGORITHMS: Array<{ id: GenerationAlgorithm; label: string; hint: string }> = [
   { id: 'groove', label: 'Groove', hint: 'Beat-weighted probabilities for natural pocket' },
@@ -50,10 +63,16 @@ export function GeneratorPanel({
   config,
   swing,
   fx,
+  aiEnabled,
+  isAiGenerating,
+  aiPrompt,
+  aiLastNote,
   onConfigChange,
   onSwingChange,
   onFxChange,
   onApplyAndRandomize,
+  onAiPromptChange,
+  onAiGenerate,
 }: GeneratorPanelProps) {
   const activeAlgorithm = ALGORITHMS.find((a) => a.id === config.algorithm) ?? ALGORITHMS[0];
   const hasCustomFx =
@@ -73,15 +92,90 @@ export function GeneratorPanel({
   return (
     <section
       aria-label="Generator parameters"
-      className="h-full chrome-panel rounded-xl p-5 flex flex-col justify-between gap-5"
+      className="h-full chrome-panel rounded-xl p-5 flex flex-col justify-between gap-4"
     >
-      <div>
-        <h2 className="font-display text-base font-semibold chrome-text">
-          Generator &amp; Sound Sculpt
-        </h2>
-        <p className="text-sm text-slate-400 mt-0.5">
-          Combine 7 rhythm engines, 16 genre styles, and live kit FX across unlocked voices.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="font-display text-base font-semibold chrome-text">
+            Generator &amp; Sound Sculpt
+          </h2>
+          <p className="text-sm text-slate-400 mt-0.5">
+            Direct the Flash-Lite AI composer or blend 7 rhythm engines, 16 styles, and live kit FX.
+          </p>
+        </div>
+        <span
+          className={`inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded border ${
+            aiEnabled
+              ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200'
+              : 'border-slate-500/30 bg-slate-800/40 text-slate-400'
+          }`}
+        >
+          <Cpu className="w-3 h-3" aria-hidden="true" />
+          <span>{aiEnabled ? 'Flash-Lite AI' : 'Local Engine'}</span>
+        </span>
+      </div>
+
+      {/* Compact AI Rhythm Director */}
+      <div className="chrome-well rounded-lg p-2.5 flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            data-testid="ai-prompt-input"
+            value={aiPrompt}
+            onChange={(e) => onAiPromptChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !isAiGenerating) {
+                e.preventDefault();
+                onAiGenerate();
+              }
+            }}
+            placeholder="Describe a groove (e.g., driving Berlin 909 pocket with ghost snares)…"
+            aria-label="AI rhythm vibe prompt"
+            className="flex-1 min-w-0 h-8 px-2.5 text-xs text-slate-100 placeholder:text-slate-500 bg-[#070A12] border border-slate-500/25 focus:border-cyan-400/70 rounded focus:outline-none"
+          />
+          <button
+            type="button"
+            data-testid="ai-prompt-submit"
+            disabled={isAiGenerating}
+            onClick={() => onAiGenerate()}
+            className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold text-white neon-shift-btn disabled:opacity-65 rounded whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+          >
+            {isAiGenerating ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{isAiGenerating ? 'Composing…' : 'AI Compose'}</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
+            {AI_QUICK_PROMPTS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                disabled={isAiGenerating}
+                onClick={() => {
+                  onAiPromptChange(item.prompt);
+                  onAiGenerate(item.prompt);
+                }}
+                className="px-2 py-0.5 text-[11px] font-medium text-slate-300 hover:text-cyan-200 bg-slate-800/50 hover:bg-slate-800 border border-slate-600/30 rounded transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {aiLastNote && (
+            <span
+              data-testid="ai-producer-note"
+              className="text-[11px] text-emerald-300/90 truncate max-w-full"
+              title={aiLastNote}
+            >
+              {aiLastNote}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Algorithm Selector */}

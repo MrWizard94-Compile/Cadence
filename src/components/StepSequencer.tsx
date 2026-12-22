@@ -559,19 +559,19 @@ export function StepSequencer({
                           {!isBeyondLength && velocity === 1 && ratchet === 1 && prob === 100 && !noteLabel && (
                             <span
                               aria-hidden="true"
-                              className="w-2 h-2 rounded-full bg-white/70 shadow-[0_0_6px_rgba(255,255,255,0.45)]"
+                              className="w-2 h-2 rounded-full bg-white/80 shadow-[0_1px_3px_rgba(0,0,0,0.85)]"
                             />
                           )}
                           {!isBeyondLength && velocity === 2 && ratchet === 1 && prob === 100 && !noteLabel && (
                             <span
                               aria-hidden="true"
-                              className="w-3 h-1 rounded-full bg-white/85 shadow-[0_0_6px_rgba(255,255,255,0.65)]"
+                              className="w-3.5 h-1 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
                             />
                           )}
                           {!isBeyondLength && velocity === 3 && ratchet === 1 && prob === 100 && !noteLabel && (
-                            <span aria-hidden="true" className="flex flex-col items-center gap-0.5">
-                              <span className="w-3.5 h-0.5 rounded-full bg-white shadow-[0_0_6px_#ffffff]" />
-                              <span className="w-2 h-0.5 rounded-full bg-white/85" />
+                            <span aria-hidden="true" className="flex flex-col items-center gap-[3px]">
+                              <span className="w-4 h-[2.5px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.95)]" />
+                              <span className="w-2.5 h-[2px] rounded-full bg-white/95 shadow-[0_1px_3px_rgba(0,0,0,0.95)]" />
                             </span>
                           )}
 
@@ -579,14 +579,14 @@ export function StepSequencer({
                           {!isBeyondLength && velocity > 0 && (noteLabel || ratchet > 1 || prob < 100) && (
                             <span
                               aria-hidden="true"
-                              className={`flex flex-col items-center justify-center leading-none font-mono font-semibold ${
-                                velocity === 1 ? 'text-cyan-200' : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]'
+                              className={`flex flex-col items-center justify-center leading-none font-mono font-semibold drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] ${
+                                velocity === 1 ? 'text-slate-100' : 'text-white'
                               }`}
                             >
                               {noteLabel && (
                                 <span
                                   className={`text-[10px] ${
-                                    stepNoteDegree >= 0 ? 'text-emerald-200' : 'text-white/90'
+                                    stepNoteDegree >= 0 ? 'text-emerald-200' : 'text-white'
                                   }`}
                                 >
                                   {noteLabel}

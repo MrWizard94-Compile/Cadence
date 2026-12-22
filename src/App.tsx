@@ -63,6 +63,11 @@ import {
   resolvePitchedMidiNote,
 } from './engine/musicTheory';
 import { WebMidiBridge } from './engine/webMidi';
+import {
+  AiGenerateRequest,
+  AiRhythmResponsePayload,
+  applyAiRhythmPayload,
+} from './engine/aiRhythm';
 import { loadSavedPatterns, persistSavedPatterns } from './engine/storage';
 import { ActiveView, TopBar } from './components/TopBar';
 import { TransportBar } from './components/TransportBar';
@@ -150,7 +155,13 @@ export default function App() {
   const [isInstrumentModalOpen, setIsInstrumentModalOpen] = useState(false);
   const [instrumentModalTrackId, setInstrumentModalTrackId] = useState<TrackId>('kick');
   const [customSampleLabels, setCustomSampleLabels] = useState<Partial<Record<TrackId, string>>>({});
+  const [aiEnabled, setAiEnabled] = useState<boolean>(true);
+  const [aiBusyMode, setAiBusyMode] = useState<'generate' | 'surprise' | null>(null);
+  const [aiPrompt, setAiPrompt] = useState<string>('');
+  const [aiLastNote, setAiLastNote] = useState<string | null>(null);
+  const aiAbortRef = useRef<AbortController | null>(null);
   const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
+  const [feedbackIsError, setFeedbackIsError] = useState<boolean>(false);
 
   const midiBridgeRef = useRef<WebMidiBridge | null>(null);
   if (!midiBridgeRef.current) {
@@ -256,15 +267,16 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [activeView]);
 
-  const showNotice = useCallback((message: string) => {
+  const showNotice = useCallback((message: string, isError = false) => {
     setFeedbackNotice(message);
+    setFeedbackIsError(isError);
   }, []);
 
   useEffect(() => {
     if (!feedbackNotice) return;
-    const id = window.setTimeout(() => setFeedbackNotice(null), 2600);
+    const id = window.setTimeout(() => setFeedbackNotice(null), feedbackIsError ? 5200 : 3200);
     return () => window.clearTimeout(id);
-  }, [feedbackNotice]);
+  }, [feedbackNotice, feedbackIsError]);
 
   const getAudioEngine = useCallback(() => {
     if (!audioRef.current) {
@@ -551,8 +563,123 @@ export default function App() {
     };
   }, [isPlaying, getAudioEngine]);
 
+  const runAiRhythmGeneration = useCallback(
+    async (
+      mode: 'generate' | 'surprise',
+      overrideConfig?: GeneratorConfig,
+      promptOverride?: string
+    ) => {
+      if (aiAbortRef.current) {
+        aiAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      aiAbortRef.current = controller;
+      setAiBusyMode(mode);
+
+      const cfg = overrideConfig ?? generatorConfig;
+      const baseTracks = editingBank === 'A' || mode === 'surprise' ? tracksA : tracksB;
+      const requestBody: AiGenerateRequest = {
+        mode,
+        prompt: (promptOverride ?? aiPrompt).trim() || undefined,
+        timeSignature,
+        bpm,
+        swing,
+        kit,
+        musicalKey,
+        scale,
+        config: cfg,
+        lockedTrackIds: baseTracks.filter((t) => t.locked).map((t) => t.id),
+      };
+
+      try {
+        const res = await fetch('/api/ai/generate-rhythm', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+          signal: controller.signal,
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          payload?: AiRhythmResponsePayload;
+          error?: string;
+        };
+
+        if (!res.ok || !data.payload) {
+          throw new Error(
+            data.error || `AI rhythm request failed (HTTP ${res.status}).`
+          );
+        }
+
+        const applied = applyAiRhythmPayload(data.payload, baseTracks, requestBody, fx);
+        pushUndoSnapshot(tracksA, tracksB);
+
+        if (mode === 'surprise') {
+          setBpm(applied.bpm);
+          setSwing(applied.swing);
+          setTimeSignature(applied.timeSignature);
+          setKit(applied.kit);
+          setMusicalKey(applied.musicalKey);
+          setScale(applied.scale);
+          setGeneratorConfig(applied.config);
+          setFx(applied.fx);
+          setTracksA(applied.tracksA);
+          setTracksB(applied.tracksB);
+          setEditingBank('A');
+          setCurrentStep(0);
+          setGlobalStep(0);
+        } else if (editingBank === 'A') {
+          setTracksA(applied.tracksA);
+          setTracksB(applied.tracksB);
+        } else {
+          setTracksB(applied.tracksA);
+        }
+
+        setPatternName(applied.name);
+        setActivePatternId('');
+        setAiLastNote(applied.note);
+        if (activeView !== 'studio') {
+          setActiveView('studio');
+        }
+        showNotice(
+          mode === 'surprise'
+            ? `AI Surprise "${applied.name}" — ${applied.timeSignature}, ${applied.bpm} BPM, ${KIT_LABEL_MAP[applied.kit]} kit · ${applied.note}`
+            : `AI Composed "${applied.name}" — ${applied.note}`
+        );
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        const msg = err instanceof Error ? err.message : 'Unable to reach AI rhythm engine.';
+        showNotice(msg, true);
+      } finally {
+        if (aiAbortRef.current === controller) {
+          aiAbortRef.current = null;
+          setAiBusyMode(null);
+        }
+      }
+    },
+    [
+      generatorConfig,
+      editingBank,
+      tracksA,
+      tracksB,
+      aiPrompt,
+      timeSignature,
+      bpm,
+      swing,
+      kit,
+      musicalKey,
+      scale,
+      fx,
+      pushUndoSnapshot,
+      activeView,
+      showNotice,
+    ]
+  );
+
   const handleRandomize = useCallback(
     (overrideConfig?: GeneratorConfig) => {
+      if (aiEnabled) {
+        void runAiRhythmGeneration('generate', overrideConfig);
+        return;
+      }
       const cfg = overrideConfig ?? generatorConfig;
       pushUndoSnapshot(tracksA, tracksB);
       if (editingBank === 'A') {
@@ -568,10 +695,24 @@ export default function App() {
         setActiveView('studio');
       }
     },
-    [generatorConfig, timeSignature, pushUndoSnapshot, tracksA, tracksB, editingBank, activeView]
+    [
+      aiEnabled,
+      runAiRhythmGeneration,
+      generatorConfig,
+      timeSignature,
+      pushUndoSnapshot,
+      tracksA,
+      tracksB,
+      editingBank,
+      activeView,
+    ]
   );
 
   const handleSurpriseAll = useCallback(() => {
+    if (aiEnabled) {
+      void runAiRhythmGeneration('surprise');
+      return;
+    }
     pushUndoSnapshot(tracksA, tracksB);
     const result = generateSurpriseRhythm(tracksA);
     setBpm(result.bpm);
@@ -593,7 +734,15 @@ export default function App() {
     showNotice(
       `Generated "${result.name}" — ${result.timeSignature}, ${result.bpm} BPM, ${KIT_LABEL_MAP[result.kit]} kit.`
     );
-  }, [tracksA, tracksB, pushUndoSnapshot, activeView, showNotice]);
+  }, [
+    aiEnabled,
+    runAiRhythmGeneration,
+    tracksA,
+    tracksB,
+    pushUndoSnapshot,
+    activeView,
+    showNotice,
+  ]);
 
   const handleMutate = useCallback(() => {
     updateActiveBankTracks((prev) => mutateTracks(prev, 0.2));
@@ -1279,8 +1428,13 @@ export default function App() {
       <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {feedbackNotice && (
           <div
-            role="status"
-            className="mb-4 px-4 py-2.5 chrome-panel border border-cyan-400/50 text-cyan-100 text-xs font-medium rounded-lg flex items-center justify-between shadow-[0_0_24px_rgba(34,211,238,0.2)]"
+            role={feedbackIsError ? 'alert' : 'status'}
+            data-testid="studio-feedback-notice"
+            className={`mb-4 px-4 py-2.5 chrome-panel text-xs font-medium rounded-lg flex items-center justify-between ${
+              feedbackIsError
+                ? 'border border-rose-400/60 text-rose-200 shadow-[0_0_24px_rgba(244,63,94,0.22)]'
+                : 'border border-cyan-400/50 text-cyan-100 shadow-[0_0_24px_rgba(34,211,238,0.2)]'
+            }`}
           >
             <span>{feedbackNotice}</span>
           </div>
@@ -1322,6 +1476,8 @@ export default function App() {
               playingBank={playingBank}
               phraseMode={phraseMode}
               canUndo={history.length > 0}
+              aiEnabled={aiEnabled}
+              aiBusyMode={aiBusyMode}
               onTogglePlay={() => setIsPlaying((p) => !p)}
               onBpmChange={setBpm}
               onTapTempo={handleTapTempo}
@@ -1334,6 +1490,17 @@ export default function App() {
               onSelectBank={handleSelectBank}
               onSpinBankB={handleSpinBankB}
               onPhraseModeChange={setPhraseMode}
+              onToggleAi={() =>
+                setAiEnabled((prev) => {
+                  const next = !prev;
+                  showNotice(
+                    next
+                      ? 'Flash-Lite AI composer enabled for Randomize and Surprise All.'
+                      : 'Switched Randomize and Surprise All to instant local algorithmic mode.'
+                  );
+                  return next;
+                })
+              }
               onRandomize={() => handleRandomize()}
               onSurpriseAll={handleSurpriseAll}
               onMutate={handleMutate}
@@ -1428,12 +1595,21 @@ export default function App() {
                   config={generatorConfig}
                   swing={swing}
                   fx={fx}
+                  aiEnabled={aiEnabled}
+                  isAiGenerating={aiBusyMode !== null}
+                  aiPrompt={aiPrompt}
+                  aiLastNote={aiLastNote}
                   onConfigChange={setGeneratorConfig}
                   onSwingChange={setSwing}
                   onFxChange={setFx}
                   onApplyAndRandomize={(nextCfg) => {
                     setGeneratorConfig(nextCfg);
                     handleRandomize(nextCfg);
+                  }}
+                  onAiPromptChange={setAiPrompt}
+                  onAiGenerate={(promptOverride) => {
+                    setAiEnabled(true);
+                    void runAiRhythmGeneration('generate', generatorConfig, promptOverride);
                   }}
                 />
               </div>

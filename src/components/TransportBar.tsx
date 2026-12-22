@@ -1,7 +1,9 @@
 import {
   BookmarkPlus,
+  Cpu,
   Dices,
   GitBranch,
+  Loader2,
   Minus,
   Play,
   Plus,
@@ -39,6 +41,8 @@ interface TransportBarProps {
   playingBank: VariationBank;
   phraseMode: PhraseMode;
   canUndo: boolean;
+  aiEnabled: boolean;
+  aiBusyMode: 'generate' | 'surprise' | null;
   onTogglePlay: () => void;
   onBpmChange: (bpm: number) => void;
   onTapTempo: () => void;
@@ -51,6 +55,7 @@ interface TransportBarProps {
   onSelectBank: (bank: VariationBank) => void;
   onSpinBankB: () => void;
   onPhraseModeChange: (mode: PhraseMode) => void;
+  onToggleAi: () => void;
   onRandomize: () => void;
   onSurpriseAll: () => void;
   onMutate: () => void;
@@ -93,6 +98,8 @@ export function TransportBar({
   playingBank,
   phraseMode,
   canUndo,
+  aiEnabled,
+  aiBusyMode,
   onTogglePlay,
   onBpmChange,
   onTapTempo,
@@ -105,6 +112,7 @@ export function TransportBar({
   onSelectBank,
   onSpinBankB,
   onPhraseModeChange,
+  onToggleAi,
   onRandomize,
   onSurpriseAll,
   onMutate,
@@ -113,6 +121,7 @@ export function TransportBar({
   onOpenSave,
   onOpenSunoExport,
 }: TransportBarProps) {
+  const isBusy = aiBusyMode !== null;
   return (
     <section
       aria-label="Transport and pattern controls"
@@ -361,22 +370,60 @@ export function TransportBar({
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
-            onClick={onRandomize}
-            title="Generate a new random rhythm across unlocked tracks (R)"
-            className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 text-xs font-semibold text-white neon-shift-btn rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+            data-testid="ai-mode-toggle"
+            onClick={onToggleAi}
+            aria-pressed={aiEnabled}
+            title={
+              aiEnabled
+                ? 'Flash-Lite AI composer active for Randomize & Surprise All (click to switch to local algorithm)'
+                : 'Local algorithmic mode active (click to enable Flash-Lite AI composer)'
+            }
+            className={`inline-flex items-center gap-1.5 h-9 px-2.5 text-xs font-semibold rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+              aiEnabled
+                ? 'bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.28)]'
+                : 'chrome-btn text-slate-400 hover:text-slate-100'
+            }`}
           >
-            <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Randomize</span>
+            <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{aiEnabled ? 'AI On' : 'AI Off'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onRandomize}
+            disabled={isBusy}
+            title={
+              aiEnabled
+                ? 'Generate a fresh AI rhythm across unlocked tracks (R)'
+                : 'Generate a new random rhythm across unlocked tracks (R)'
+            }
+            className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 text-xs font-semibold text-white neon-shift-btn disabled:opacity-65 rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+          >
+            {aiBusyMode === 'generate' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{aiBusyMode === 'generate' ? 'Generating…' : 'Randomize'}</span>
           </button>
 
           <button
             type="button"
             onClick={onSurpriseAll}
-            title="Randomize kit, meter, tempo, algorithm, style, FX, and A/B patterns together"
-            className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 text-xs font-semibold neon-active-surface rounded-md transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+            disabled={isBusy}
+            title={
+              aiEnabled
+                ? 'Let Flash-Lite AI invent a complete new kit, meter, tempo, key, FX, and A/B groove'
+                : 'Randomize kit, meter, tempo, algorithm, style, FX, and A/B patterns together'
+            }
+            className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 text-xs font-semibold neon-active-surface disabled:opacity-65 rounded-md transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
           >
-            <Dices className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
-            <span>Surprise All</span>
+            {aiBusyMode === 'surprise' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-300" aria-hidden="true" />
+            ) : (
+              <Dices className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
+            )}
+            <span>{aiBusyMode === 'surprise' ? 'Surprising…' : 'Surprise All'}</span>
           </button>
 
           <button
