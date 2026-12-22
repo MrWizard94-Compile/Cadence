@@ -1,0 +1,439 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@property --pad-hue-deg {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 192;
+}
+
+@keyframes globalPadHueCycle {
+  0% {
+    --pad-hue-deg: 192;
+  }
+  100% {
+    --pad-hue-deg: 552;
+  }
+}
+
+@keyframes neonGradientFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes neonSpectrumShift {
+  0% {
+    filter: hue-rotate(0deg) saturate(1.1);
+  }
+  33% {
+    filter: hue-rotate(120deg) saturate(1.18);
+  }
+  66% {
+    filter: hue-rotate(240deg) saturate(1.15);
+  }
+  100% {
+    filter: hue-rotate(360deg) saturate(1.1);
+  }
+}
+
+@keyframes ambientPrismDrift {
+  0% {
+    filter: hue-rotate(0deg);
+  }
+  50% {
+    filter: hue-rotate(180deg);
+  }
+  100% {
+    filter: hue-rotate(360deg);
+  }
+}
+
+@layer base {
+  :root {
+    --pad-hue-deg: 192;
+    animation: globalPadHueCycle 14s linear infinite;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color: #E2E8F0;
+    background-color: #000000;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #000000;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Liquid brushed chrome typography */
+.chrome-text {
+  background: linear-gradient(
+    180deg,
+    #FFFFFF 0%,
+    #E2E8F0 36%,
+    #94A3B8 52%,
+    #F8FAFC 76%,
+    #CBD5E1 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Prismatic liquid-chrome accent text */
+.prism-chrome-text {
+  background: linear-gradient(
+    90deg,
+    #22D3EE 0%,
+    #34D399 18%,
+    #FACC15 36%,
+    #FB7185 54%,
+    #E879F9 72%,
+    #818CF8 88%,
+    #22D3EE 100%
+  );
+  background-size: 320% 100%;
+  animation: neonGradientFlow 10s linear infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 3D Machined Dark Chrome Hardware Chassis with Liquid-Chrome Beveled Edge */
+.chrome-panel {
+  position: relative;
+  background: linear-gradient(
+    162deg,
+    rgba(18, 24, 40, 0.60) 0%,
+    rgba(9, 12, 22, 0.66) 48%,
+    rgba(14, 19, 34, 0.62) 100%
+  );
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(226, 232, 240, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.22),
+    inset 1px 0 0 rgba(226, 232, 240, 0.16),
+    inset -1px 0 0 rgba(148, 163, 184, 0.14),
+    0 18px 44px rgba(0, 0, 0, 0.82),
+    0 0 20px rgba(226, 232, 240, 0.10);
+}
+
+.chrome-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(
+    135deg,
+    #FFFFFF 0%,
+    #CBD5E1 11%,
+    #475569 24%,
+    #F8FAFC 40%,
+    #94A3B8 54%,
+    #334155 68%,
+    #E2E8F0 84%,
+    #FFFFFF 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0.94;
+}
+
+/* Polished horizontal liquid-chrome rim for full-width header bar */
+.chrome-edge-bottom::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    #475569 0%,
+    #E2E8F0 16%,
+    #FFFFFF 30%,
+    #64748B 46%,
+    #F8FAFC 64%,
+    #94A3B8 80%,
+    #FFFFFF 92%,
+    #475569 100%
+  );
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* Recessed dark metallic well */
+.chrome-well {
+  background: linear-gradient(180deg, #06080F 0%, #0C101A 100%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.72),
+    0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Tactile 3D extruded chrome hardware button */
+.chrome-btn {
+  background: linear-gradient(180deg, #242B3E 0%, #141926 55%, #0F131F 100%);
+  border: 1px solid rgba(203, 213, 225, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 0 #05070B,
+    0 4px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 120ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+}
+
+.chrome-btn:hover:not(:disabled) {
+  border-color: rgba(52, 211, 153, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 0 #05070B,
+    0 0 16px rgba(34, 211, 238, 0.24);
+}
+
+.chrome-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.55),
+    0 1px 0 #05070B;
+}
+
+/* Multi-color prismatic neon-chrome primary CTA (Cyan -> Emerald -> Solar Gold -> Hot Coral -> Magenta -> Cobalt) */
+.neon-shift-btn {
+  background: linear-gradient(
+    115deg,
+    #06B6D4 0%,
+    #10B981 18%,
+    #F59E0B 36%,
+    #F43F5E 54%,
+    #D946EF 72%,
+    #6366F1 88%,
+    #06B6D4 100%
+  );
+  background-size: 380% 380%;
+  animation: neonGradientFlow 11s ease infinite;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 2px 0 rgba(5, 7, 13, 0.85),
+    0 0 22px rgba(217, 70, 239, 0.35),
+    0 0 12px rgba(34, 211, 238, 0.28);
+  transition: transform 120ms ease, box-shadow 180ms ease;
+}
+
+.neon-shift-btn:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    0 2px 0 rgba(5, 7, 13, 0.9),
+    0 0 30px rgba(244, 63, 94, 0.5),
+    0 0 18px rgba(16, 185, 129, 0.36);
+}
+
+.neon-shift-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Prismatic neon-shifting underline / accent bar */
+.neon-shift-bar {
+  background: linear-gradient(
+    90deg,
+    #22D3EE 0%,
+    #34D399 20%,
+    #FACC15 40%,
+    #FB7185 60%,
+    #E879F9 80%,
+    #818CF8 92%,
+    #22D3EE 100%
+  );
+  background-size: 340% 100%;
+  animation: neonGradientFlow 8s linear infinite;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.65);
+}
+
+/* Full-spectrum color-shifting active toggle surface */
+.neon-active-surface {
+  background: linear-gradient(
+    130deg,
+    rgba(34, 211, 238, 0.2) 0%,
+    rgba(16, 185, 129, 0.2) 22%,
+    rgba(245, 158, 11, 0.18) 44%,
+    rgba(244, 63, 94, 0.2) 66%,
+    rgba(217, 70, 239, 0.22) 84%,
+    rgba(99, 102, 241, 0.2) 100%
+  );
+  background-size: 360% 360%;
+  animation: neonGradientFlow 10s ease infinite;
+  border: 1px solid rgba(103, 232, 249, 0.62);
+  color: #F8FAFC;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0 16px rgba(34, 211, 238, 0.24);
+}
+
+/* 3D Sequencer Pads */
+.pad-rest {
+  background: linear-gradient(180deg, #121724 0%, #0B0E17 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.pad-rest-alt {
+  background: linear-gradient(180deg, #181E2E 0%, #101522 100%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.pad-rest:hover:not(:disabled),
+.pad-rest-alt:hover:not(:disabled) {
+  border-color: rgba(52, 211, 153, 0.52);
+}
+
+/* Synced-per-type, 120deg-staggered full-spectrum color shift across Ghost, Hit, and Accent notes */
+
+/* Ghost Note: Slightly darker, quieter neon sheen — all Ghost notes synced together (+240deg from Hit) */
+.pad-neon-ghost {
+  background: linear-gradient(
+    145deg,
+    hsl(calc((var(--pad-hue-deg) + 240) * 1deg) 70% 25% / 0.80) 0%,
+    hsl(calc((var(--pad-hue-deg) + 272) * 1deg) 66% 18% / 0.86) 100%
+  );
+  border: 1px solid hsl(calc((var(--pad-hue-deg) + 246) * 1deg) 74% 46% / 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 2px 0 #05070B,
+    0 0 9px hsl(calc((var(--pad-hue-deg) + 246) * 1deg) 76% 40% / 0.26);
+}
+
+/* Normal Hit: Electric neon prism — all Hit notes synced together (0deg base phase) */
+.pad-neon-hit {
+  background: linear-gradient(
+    135deg,
+    hsl(calc(var(--pad-hue-deg) * 1deg) 90% 52%) 0%,
+    hsl(calc((var(--pad-hue-deg) + 34) * 1deg) 86% 44%) 100%
+  );
+  border: 1px solid hsl(calc(var(--pad-hue-deg) * 1deg) 95% 74% / 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 3px 0 #070A12,
+    0 0 16px hsl(calc(var(--pad-hue-deg) * 1deg) 92% 54% / 0.46);
+}
+
+/* Accent Hit: Supernova blazing prism — all Accent notes synced together (+120deg from Hit) */
+.pad-neon-accent {
+  background: linear-gradient(
+    135deg,
+    hsl(calc((var(--pad-hue-deg) + 120) * 1deg) 96% 59%) 0%,
+    hsl(calc((var(--pad-hue-deg) + 156) * 1deg) 94% 50%) 100%
+  );
+  border: 1px solid hsl(calc((var(--pad-hue-deg) + 130) * 1deg) 100% 82% / 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 3px 0 #14080E,
+    0 0 22px hsl(calc((var(--pad-hue-deg) + 128) * 1deg) 96% 58% / 0.60);
+}
+
+/* Precision Chrome Hardware Range Sliders */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].studio-slider:focus-visible {
+  outline: none;
+}
+
+input[type="range"].studio-slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #1E293B 0%, #334155 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #CBD5E1 48%, #475569 100%);
+  border: 1.5px solid #22D3EE;
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.8),
+    0 0 8px rgba(34, 211, 238, 0.5);
+  margin-top: -5px;
+  animation: neonSpectrumShift 14s linear infinite;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease, box-shadow 150ms ease;
+}
+
+input[type="range"].studio-slider:hover::-webkit-slider-thumb {
+  border-color: #FACC15;
+  box-shadow:
+    0 1px 5px rgba(0, 0, 0, 0.85),
+    0 0 14px rgba(232, 121, 249, 0.78);
+  transform: scale(1.14);
+}
+
+input[type="range"].studio-slider:focus-visible::-webkit-slider-thumb {
+  border-color: #22D3EE;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.35);
+}
+
+input[type="range"].studio-slider::-moz-range-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #1E293B 0%, #334155 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #CBD5E1 48%, #475569 100%);
+  border: 1.5px solid #22D3EE;
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.8),
+    0 0 8px rgba(34, 211, 238, 0.5);
+  animation: neonSpectrumShift 14s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

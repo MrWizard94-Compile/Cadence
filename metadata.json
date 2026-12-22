@@ -1,0 +1,8 @@
+{
+  "name": "Cadence",
+  "description": "Random rhythm generator and polyrhythmic step sequencer with Euclidean algorithms, Web Audio percussion synthesis, and MIDI/WAV export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
